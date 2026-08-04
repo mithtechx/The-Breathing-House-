@@ -1,140 +1,269 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Breathing House | Comfort • Nature • Style</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
-</head>
-<body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <a href="index.html" class="logo">
-            <div class="logo-icon">
-                <!-- BH House Logo SVG -->
-                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 10L10 45H25V90H75V45H90L50 10Z" stroke="#2C2C2C" stroke-width="3" fill="none"/>
-                    <text x="50" y="70" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="28" fill="#2C2C2C">BH</text>
-                </svg>
-            </div>
-            <span class="logo-text">The Breathing House</span>
-        </a>
-        <ul class="nav-links">
-            <li><a href="index.html" class="active">Home</a></li>
-            <li><a href="founder.html">The Founder</a></li>
-        </ul>
-    </nav>
+"use client";
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="hero-content">
-            <h1 class="hero-title">Where Nature Meets Fashion</h1>
-            <div class="hero-tagline">
-                <span>Comfort</span>
-                <span>Nature</span>
-                <span>Style</span>
-            </div>
-            <div class="hero-cta">
-                <a href="#new-arrivals" class="btn">Explore Collection</a>
-            </div>
-        </div>
-    </section>
+import React, { useState, useEffect, useRef } from 'react';
+import { supabase } from '../lib/supabase';
+import ThermalReceipt from '../components/ThermalReceipt';
+import { Trash2, Search, Smartphone, User, UserCheck, Barcode, Layers, Printer } from 'lucide-react';
 
-    <!-- New Arrivals Section -->
-    <section class="new-arrivals" id="new-arrivals">
-        <div class="section-header">
-            <p class="section-subtitle">Just Arrived</p>
-            <h2 class="section-title">New Arrivals</h2>
-        </div>
-        <div class="arrivals-grid">
-            <div class="arrival-card">
-                <img src="https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&q=80" alt="Linen Essential Shirt">
-                <div class="arrival-badge">New</div>
-                <div class="arrival-overlay">
-                    <h3 class="arrival-name">Linen Essential Shirt</h3>
-                    <p class="arrival-price">$145</p>
-                </div>
-            </div>
-            <div class="arrival-card">
-                <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80" alt="Sage Cotton Coat">
-                <div class="arrival-badge">New</div>
-                <div class="arrival-overlay">
-                    <h3 class="arrival-name">Sage Cotton Coat</h3>
-                    <p class="arrival-price">$320</p>
-                </div>
-            </div>
-            <div class="arrival-card">
-                <img src="https://images.unsplash.com/photo-1515886657613-38f857cbac45?w=600&q=80" alt="Breathable Silk Dress">
-                <div class="arrival-badge">New</div>
-                <div class="arrival-overlay">
-                    <h3 class="arrival-name">Breathable Silk Dress</h3>
-                    <p class="arrival-price">$275</p>
-                </div>
-            </div>
-            <div class="arrival-card">
-                <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600&q=80" alt="Organic Cotton Trousers">
-                <div class="arrival-badge">New</div>
-                <div class="arrival-overlay">
-                    <h3 class="arrival-name">Organic Cotton Trousers</h3>
-                    <p class="arrival-price">$185</p>
-                </div>
-            </div>
-        </div>
-    </section>
+interface CartItem {
+  id: string;
+  product_name: string;
+  price: number;
+  quantity: number;
+  barcode: string;
+}
 
-    <!-- Mission Section -->
-    <section class="mission">
-        <div class="mission-content">
-            <p class="mission-quote">"We believe clothing should breathe as naturally as the people who wear it."</p>
-            <div class="mission-divider"></div>
-            <p class="mission-text">
-                At The Breathing House, we are committed to creating garments that honor both your body and the earth. 
-                Our sustainable fabrics are carefully sourced from organic farms and eco-conscious suppliers, 
-                ensuring every piece tells a story of responsible craftsmanship. We bridge the timeless elegance 
-                of nature with the demands of modern living—because true luxury lies in harmony with the world around us.
-            </p>
-        </div>
-    </section>
+export default function StandaloneBilling() {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [customerName, setCustomerName] = useState('Cash Customer');
+  const [customerMobile, setCustomerMobile] = useState('');
+  const [salesmanName, setSalesmanName] = useState('Rahul');
+  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [customDiscount, setCustomDiscount] = useState<number>(0);
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [invoiceCounter, setInvoiceCounter] = useState(2001);
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-logo">
-            <div class="logo-icon">
-                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 10L10 45H25V90H75V45H90L50 10Z" stroke="#2C2C2C" stroke-width="3" fill="none"/>
-                    <text x="50" y="70" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="28" fill="#2C2C2C">BH</text>
-                </svg>
+  const barcodeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (barcodeRef.current) barcodeRef.current.focus();
+  }, [cart]);
+
+  const handleBarcodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = barcodeInput.trim();
+    if (!cleanCode) return;
+
+    const { data: product, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('barcode', cleanCode)
+      .maybeSingle();
+
+    if (error || !product) {
+      alert(`Barcode "${cleanCode}" not found. Adding a quick test garment item!`);
+      const mockGarment = {
+        id: crypto.randomUUID(),
+        product_name: `Garment Item (${cleanCode})`,
+        price: 399.00,
+        quantity: 1,
+        barcode: cleanCode
+      };
+      setCart(prev => [...prev, mockGarment]);
+      setBarcodeInput('');
+      return;
+    }
+
+    setCart((prevCart) => {
+      const idx = prevCart.findIndex(item => item.id === product.id);
+      if (idx > -1) {
+        const updated = [...prevCart];
+        updated[idx].quantity += 1;
+        return updated;
+      }
+      return [...prevCart, {
+        id: product.id,
+        product_name: product.product_name,
+        price: Number(product.price),
+        quantity: 1,
+        barcode: product.barcode
+      }];
+    });
+
+    setBarcodeInput('');
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const calculatedDiscount = discountPercent > 0 ? (subtotal * discountPercent) / 100 : customDiscount;
+  const grandTotal = Math.max(0, subtotal - calculatedDiscount);
+
+  const handleCheckoutAndPrint = async () => {
+    if (cart.length === 0) {
+      alert("Your cart is empty!");
+      return;
+    }
+    
+    setIsPrinting(true);
+    setInvoiceCounter(prev => prev + 1);
+
+    try {
+      const currentSubtotal = subtotal || grandTotal || 0;
+      const currentGrandTotal = grandTotal || 0;
+      const currentCustomer = customerName || "Cash Customer";
+
+      console.log("Attempting database upload payload:", {
+        customer_name: currentCustomer,
+        subtotal: currentSubtotal,
+        grand_total: currentGrandTotal,
+        total_amount: currentGrandTotal
+      });
+
+      const { data: billData, error: billError } = await supabase
+        .from('bills')
+        .insert([{ 
+          customer_name: currentCustomer, 
+          subtotal: currentSubtotal,
+          grand_total: currentGrandTotal,
+          total_amount: currentGrandTotal
+        }])
+        .select()
+        .single();
+
+      if (billError) {
+        console.error("Supabase Bill Rejection Log:", billError);
+        throw billError;
+      }
+
+      const itemsToInsert = cart.map(item => ({
+        bill_id: billData.id,
+        product_id: item.id,
+        product_name: item.product_name || "Garment Item",
+        quantity: parseInt(String(item.quantity)) || 1,
+        price: parseFloat(String(item.price)) || 0
+      }));
+
+      const { error: itemsError } = await supabase
+        .from('bill_items')
+        .insert(itemsToInsert);
+
+      if (itemsError) {
+        console.error("Supabase Bill Items Rejection Log:", itemsError);
+        throw itemsError;
+      }
+
+      setTimeout(() => {
+        window.print();
+        
+        setCart([]);
+        setCustomerName('Cash Customer');
+        setCustomerMobile('');
+        setSalesmanName('Rahul');
+        setDiscountPercent(0);
+        setCustomDiscount(0);
+      }, 350);
+
+    } catch (error: any) {
+      console.error("Complete processing failure context:", error);
+      alert(`Checkout failed: ${error?.message || "Check developer console for table constraints"}`);
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print:p-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 print:hidden">
+        
+        <div className="lg:col-span-2 space-y-4">
+          <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <Layers className="text-violet-600 w-5 h-5"/> POS Active Counter
+          </h2>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1"><User className="w-3 h-3 inline mr-1"/> Customer Name</label>
+              <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className="w-full px-3 py-2 border rounded-lg bg-slate-50 font-medium text-sm text-black"/>
             </div>
-            <span class="logo-text">The Breathing House</span>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1"><Smartphone className="w-3 h-3 inline mr-1"/> Mobile Number</label>
+              <input type="text" placeholder="Optional..." value={customerMobile} onChange={e => setCustomerMobile(e.target.value)} className="w-full px-3 py-2 border rounded-lg bg-slate-50 font-medium text-sm text-black"/>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1"><UserCheck className="w-3 h-3 inline mr-1"/> Salesman Name</label>
+              <select 
+                value={salesmanName} 
+                onChange={e => setSalesmanName(e.target.value)} 
+                className="w-full px-3 py-2 border rounded-lg bg-slate-50 font-medium text-sm text-black focus:outline-none focus:ring-2 focus:ring-violet-600"
+              >
+                <option value="Rahul">Rahul</option>
+                <option value="Ashish">Ashish</option>
+                <option value="Aksh">Aksh</option>
+                <option value="Sale 4">Sale 4</option>
+                <option value="Sale 5">Sale 5</option>
+              </select>
+            </div>
+          </div>
+
+          <form onSubmit={handleBarcodeSubmit}>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1"><Barcode className="w-3 h-3 inline mr-1"/> Scan Garment Barcode</label>
+            <div className="relative">
+              <input ref={barcodeRef} type="text" placeholder="Scan or type product code..." value={barcodeInput} onChange={e => setBarcodeInput(e.target.value)} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-xl focus:border-violet-600 focus:bg-white text-sm font-medium text-black"/>
+              <Search className="absolute left-3 top-3 text-slate-400 w-4 h-4" />
+            </div>
+          </form>
+
+          <div className="border rounded-xl overflow-hidden">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b">
+                <tr>
+                  <th className="p-3">Product</th>
+                  <th className="p-3 text-center">Qty</th>
+                  <th className="p-3 text-right">Rate</th>
+                  <th className="p-3 text-right">Total</th>
+                  <th className="p-3 text-center">Delete</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm divide-y text-black font-medium">
+                {cart.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-normal">Basket empty. Ready to scan items.</td>
+                  </tr>
+                ) : (
+                  cart.map(item => (
+                    <tr key={item.id}>
+                      <td className="p-3">{item.product_name}</td>
+                      <td className="p-3 text-center font-bold">{item.quantity}</td>
+                      <td className="p-3 text-right">₹{item.price}</td>
+                      <td className="p-3 text-right">₹{item.price * item.quantity}</td>
+                      <td className="p-3 text-center">
+                        <button onClick={() => setCart(prev => prev.filter(i => i.id !== item.id))} className="text-red-500 hover:text-red-700"><Trash2 className="w-4 h-4 inline"/></button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="footer-links">
-            <a href="index.html">Home</a>
-            <a href="founder.html">The Founder</a>
-            <a href="#">Collections</a>
-            <a href="#">Sustainability</a>
-            <a href="#">Contact</a>
+
+        <div className="bg-slate-50 p-5 rounded-2xl border flex flex-col justify-between min-h-[400px]">
+          <div>
+            <h3 className="text-sm font-black text-slate-500 uppercase tracking-wider mb-4">Discounts & Math</h3>
+            <div className="grid grid-cols-4 gap-2 mb-4">
+              {[5, 10, 15, 20].map(p => (
+                <button key={p} type="button" onClick={() => { setDiscountPercent(p); setCustomDiscount(0); }} className={`py-2 text-xs font-bold rounded-lg border transition ${discountPercent === p ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}`}>{p}%</button>
+              ))}
+            </div>
+            <input type="number" placeholder="Flat discount amount (₹)..." value={customDiscount || ''} onChange={e => { setCustomDiscount(Number(e.target.value)); setDiscountPercent(0); }} className="w-full px-3 py-2 border rounded-lg bg-white text-xs mb-4 text-black"/>
+
+            <div className="space-y-2 text-xs font-bold text-slate-500 border-t pt-4">
+              <div className="flex justify-between"><span>Subtotal:</span><span className="text-slate-800">₹{subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between text-red-500"><span>Discount:</span><span>-₹{calculatedDiscount.toFixed(2)}</span></div>
+              <div className="flex justify-between text-lg font-black text-slate-900 border-t border-dashed pt-2 mt-2"><span>Grand Total:</span><span className="text-violet-700">₹{grandTotal.toFixed(2)}</span></div>
+            </div>
+          </div>
+
+          <button onClick={handleCheckoutAndPrint} disabled={cart.length === 0 || isPrinting} className="w-full py-3 bg-violet-600 hover:bg-violet-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-sm rounded-xl transition shadow-sm flex items-center justify-center gap-2 mt-4">
+            <Printer className="w-4 h-4"/> {isPrinting ? "SAVING..." : "PRINT THERMAL BILL"}
+          </button>
         </div>
-        <div class="footer-social">
-            <a href="#" aria-label="Instagram">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-            </a>
-            <a href="#" aria-label="Pinterest">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 0c-6.627 0-12 5.372-12 12 0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738.098.119.112.224.083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146 1.124.347 2.317.535 3.554.535 6.627 0 12-5.373 12-12 0-6.628-5.373-12-12-12z"/>
-                </svg>
-            </a>
-            <a href="#" aria-label="LinkedIn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
-                </svg>
-            </a>
-        </div>
-        <p class="footer-copyright">© 2026 The Breathing House. All rights reserved.</p>
-    </footer>
-</body>
-</html>
+      </div>
+
+      {/* 3-INCH THERMAL ROLL OPTIMIZED CONTAINER */}
+      <div className="hidden print:block bg-white max-w-[76mm] mx-auto text-xs">
+        <ThermalReceipt 
+          invoiceNumber={invoiceCounter} 
+          date={new Date().toLocaleDateString('en-IN')} 
+          customerName={customerName} 
+          customerMobile={customerMobile} 
+          salesmanName={salesmanName}
+          items={cart} 
+          subtotal={subtotal} 
+          discountValue={calculatedDiscount} 
+          grandTotal={grandTotal} 
+        />
+      </div>
+    </div>
+  );
+}
